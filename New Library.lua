@@ -635,25 +635,6 @@ local function makeDraggable(handle, target, connect, onClick, threshold, canDra
     end)
 end
 
-local function releaseScroll(scroll, connect)
-    local pressed = false
-    connect(scroll.InputBegan, function(input)
-        if isPress(input) then
-            pressed = true
-        end
-    end)
-    connect(UserInputService.InputEnded, function(input)
-        if pressed and isPress(input) then
-            pressed = false
-            scroll.ScrollingEnabled = false
-            task.defer(function()
-                RunService.Heartbeat:Wait()
-                scroll.ScrollingEnabled = true
-            end)
-        end
-    end)
-end
-
 local function chevron(parent, rotation, bind)
     local holder = create("Frame", {
         BackgroundTransparency = 1,
@@ -1156,7 +1137,6 @@ function Library:CreateWindow(config)
         ElasticBehavior = Enum.ElasticBehavior.Never,
         Parent = sidebar,
     })
-    releaseScroll(tabList, connect)
     pad(tabList, searchEnabled and 2 or 10, 10, 8, 8)
     create("UIListLayout", {
         Padding = UDim.new(0, 4),
@@ -2293,7 +2273,6 @@ function Library:CreateWindow(config)
             Visible = false,
             Parent = pages,
         })
-        releaseScroll(page, connect)
         bind(page, {ScrollBarImageColor3 = "SubText"})
         pad(page, 4, 18, 20, 20)
         create("UIListLayout", {
@@ -3364,7 +3343,6 @@ function Library:CreateWindow(config)
                 ZIndex = 62,
                 Parent = popup,
             })
-            releaseScroll(listFrame, connect)
             bind(listFrame, {ScrollBarImageColor3 = "SubText"})
             create("UIListLayout", {
                 Padding = UDim.new(0, 2),
