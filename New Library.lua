@@ -2403,7 +2403,6 @@ function Library:CreateWindow(config)
             })
             local surface = create("Frame", {
                 BackgroundTransparency = 1,
-                Active = true,
                 Size = UDim2.fromScale(1, 1),
                 ZIndex = 5,
                 Parent = container,
