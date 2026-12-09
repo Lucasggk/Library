@@ -2401,37 +2401,15 @@ function Library:CreateWindow(config)
                 SortOrder = Enum.SortOrder.LayoutOrder,
                 Parent = row,
             })
-            local surface = create("Frame", {
+            local overlay = create("TextButton", {
                 BackgroundTransparency = 1,
+                AutoButtonColor = false,
+                Text = "",
                 Size = UDim2.fromScale(1, 1),
                 ZIndex = 5,
                 Parent = container,
             })
-            local click = Instance.new("BindableEvent", surface)
-            local pressed, origin
-            connect(surface.InputBegan, function(input)
-                if isPress(input) then
-                    pressed = input
-                    origin = input.Position
-                end
-            end)
-            connect(surface.InputEnded, function(input)
-                if input == pressed then
-                    pressed = nil
-                    if (input.Position - origin).Magnitude <= 10 then
-                        click:Fire()
-                    end
-                end
-            end)
-            return container, row, {
-                MouseEnter = surface.MouseEnter,
-                MouseLeave = surface.MouseLeave,
-                InputEnded = surface.InputEnded,
-                MouseButton1Click = click.Event,
-                Destroy = function()
-                    surface:Destroy()
-                end,
-            }
+            return container, row, overlay
         end
 
         local function newText(parent, data, width)
