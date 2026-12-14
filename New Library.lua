@@ -475,6 +475,26 @@ local function stripTags(value)
     return (string.gsub(tostring(value == nil and "" or value), "<[^>]*>", ""))
 end
 
+local function resolveImage(value)
+    if type(value) == "number" then
+        if value > 0 and value % 1 == 0 then
+            return "rbxassetid://" .. string.format("%.0f", value)
+        end
+        return nil
+    end
+    if type(value) ~= "string" then
+        return nil
+    end
+    value = string.match(value, "^%s*(.-)%s*$")
+    if string.match(value, "^%d+$") then
+        return "rbxassetid://" .. value
+    end
+    if string.match(value, "^%a+://.+") then
+        return value
+    end
+    return nil
+end
+
 local function ensureFolders(path)
     if typeof(isfolder) ~= "function" or typeof(makefolder) ~= "function" then
         return
@@ -1030,6 +1050,51 @@ function Library:CreateWindow(config)
     glass(main, 0, 0.2)
     bind(mainStroke, {Color = "Stroke"})
 
+    local backgroundImage
+    local backgroundCorner
+    local backgroundTransparency = math.clamp(tonumber(config.BackgroundImageTransparency) or 0.5, 0, 1)
+
+    function Window:SetBackgroundImage(value, transparency)
+        if self.Destroyed then
+            return false
+        end
+        if tonumber(transparency) then
+            backgroundTransparency = math.clamp(tonumber(transparency), 0, 1)
+        end
+        if value == nil or value == false or value == "" then
+            if backgroundImage then
+                backgroundImage:Destroy()
+                backgroundImage = nil
+                backgroundCorner = nil
+            end
+            return true
+        end
+        local image = resolveImage(value)
+        if not image then
+            warn("Window:SetBackgroundImage: invalid image " .. tostring(value))
+            return false
+        end
+        if not backgroundImage then
+            backgroundImage = create("ImageLabel", {
+                Name = "BackgroundImage",
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Size = UDim2.fromScale(1, 1),
+                ScaleType = Enum.ScaleType.Crop,
+                ZIndex = 0,
+                Parent = main,
+            })
+            backgroundCorner = corner(backgroundImage, self.Maximized and 0 or 9)
+        end
+        backgroundImage.Image = image
+        backgroundImage.ImageTransparency = backgroundTransparency
+        return true
+    end
+
+    if config.BackgroundImage ~= nil then
+        Window:SetBackgroundImage(config.BackgroundImage)
+    end
+
     local header = create("Frame", {
         Name = "Header",
         BackgroundTransparency = 1,
@@ -1411,6 +1476,9 @@ function Library:CreateWindow(config)
                 Position = UDim2.fromScale(0.5, 0.5),
             })
             tween(mainCorner, 0.2, {CornerRadius = UDim.new(0, 0)})
+            if backgroundCorner then
+                tween(backgroundCorner, 0.2, {CornerRadius = UDim.new(0, 0)})
+            end
             maxIcon.Image = Library.Icons.Restore
         else
             tween(main, 0.2, {
@@ -1418,6 +1486,9 @@ function Library:CreateWindow(config)
                 Position = restorePosition,
             })
             tween(mainCorner, 0.2, {CornerRadius = UDim.new(0, 9)})
+            if backgroundCorner then
+                tween(backgroundCorner, 0.2, {CornerRadius = UDim.new(0, 9)})
+            end
             maxIcon.Image = Library.Icons.Max
         end
     end
